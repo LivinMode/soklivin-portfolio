@@ -14,7 +14,7 @@ export const EMAIL = 'chhaysoklivin@gmail.com';
 /** Leave a link empty ('') until you have it: the icon then says "coming soon". */
 export const links: Record<LinkKey, string> = {
 	email: `mailto:${EMAIL}`,
-	github: '', // TODO: 'https://github.com/YOUR-USERNAME'
+	github: 'https://github.com/LivinMode',
 	linkedin: 'https://www.linkedin.com/in/soklivin-chhay-3913263a7/',
 	telegram: 'https://t.me/Livin_123',
 	facebook: 'https://facebook.com/share/1dozaUQT2E?mibextid=wwXIfr'
