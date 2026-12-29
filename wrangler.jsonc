@@ -1,0 +1,11 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// This name becomes your address: https://soklivin-portfolio.<your-subdomain>.workers.dev
+	"name": "soklivin-portfolio",
+	"compatibility_date": "2026-12-01",
+	// The whole site is prerendered, so Cloudflare only has to serve files.
+	"assets": {
+		"directory": "build",
+		"not_found_handling": "404-page"
+	}
+}

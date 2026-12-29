@@ -1,0 +1,109 @@
+:root {
+	color-scheme: dark;
+	--ink: #14204a;
+	--shu: #d8392b;
+	--gold: #f0be5e;
+	--paper: #fffdf6;
+}
+* {
+	box-sizing: border-box;
+	min-width: 0;
+}
+html {
+	scroll-behavior: smooth;
+}
+body {
+	margin: 0;
+	color: #fff;
+	background: #0b0f2e;
+	font:
+		500 17px/1.85 'Zen Kaku Gothic New',
+		sans-serif;
+	overflow-x: clip;
+	word-break: auto-phrase;
+}
+h1,
+h2,
+.serif {
+	font-family: 'Shippori Mincho B1', serif;
+	font-weight: 800;
+	line-height: 1.25;
+	margin: 0;
+}
+h2 {
+	font-size: clamp(36px, 4.6vw, 60px);
+}
+p {
+	margin: 0;
+}
+a {
+	color: inherit;
+}
+:focus-visible {
+	outline: 3px solid var(--gold);
+	outline-offset: 4px;
+	border-radius: 6px;
+}
+section {
+	position: relative;
+	min-height: 100svh;
+	padding: 110px clamp(20px, 6.5vw, 96px);
+}
+.play {
+	position: relative;
+	overflow: hidden;
+	min-height: 44px;
+	padding: 0 18px;
+	border: 0;
+	border-radius: 22px;
+	background: var(--gold);
+	color: #2a1606;
+	font:
+		900 14px 'Zen Kaku Gothic New',
+		sans-serif;
+	white-space: nowrap;
+	cursor: pointer;
+}
+.play:hover {
+	background: #ffd98a;
+}
+.play::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	animation: glint 4s ease-in-out infinite;
+	background: linear-gradient(105deg, transparent 38%, #fff9 50%, transparent 62%) 180% 0 / 260%
+		100% no-repeat;
+}
+.play.big {
+	min-height: 56px;
+	padding: 0 30px;
+	border-radius: 12px;
+	font-size: 18px;
+}
+@keyframes glint {
+	0%,
+	60% {
+		background-position: 180% 0;
+	}
+	100% {
+		background-position: -90% 0;
+	}
+}
+@media (max-width: 760px) {
+	.play {
+		padding: 0 12px;
+		font-size: 13px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation: none !important;
+		transition: none !important;
+	}
+	html {
+		scroll-behavior: auto;
+	}
+}
