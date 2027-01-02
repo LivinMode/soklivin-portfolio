@@ -19,6 +19,7 @@
 				const { startScene } = await import('#lib/scene/scene.ts');
 				const started = await startScene(canvas, {
 					asset,
+					lang: () => ui.lang,
 					isPaused: () => ui.game,
 					onProgress: (value) => (percent = value)
 				});
@@ -54,6 +55,7 @@
 		display: block;
 		width: 100%;
 		height: 100%;
+		height: 100lvh;
 	}
 	#veil {
 		position: fixed;

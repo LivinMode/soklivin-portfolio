@@ -9,7 +9,10 @@
 <section id="work">
 	<h2>{t.work}</h2>
 	<!-- the 3D scene sets --f from 1 (folded) to 0 (open) while you scroll -->
-	<div class="byobu" id="byobu">
+	<div
+		class={['byobu', { two: projects.length % 3 === 2, one: projects.length % 3 === 1 }]}
+		id="byobu"
+	>
 		{#each projects as project (project.url)}
 			{const p = $derived(project[ui.lang])}
 			<article class="pan">
@@ -20,6 +23,14 @@
 						<h3>{p.name}</h3>
 						{#if p.role}<b class="role">{p.role}</b>{/if}
 						<p>{p.text}</p>
+						{#if project.stack.length}
+							<div class="stack">
+								<b>{t.stack}</b>
+								<ul>
+									{#each project.stack as tool (tool)}<li>{tool}</li>{/each}
+								</ul>
+							</div>
+						{/if}
 						{#if project.logins}
 							<div class="keys">
 								{#each project.logins as login (login.email)}
@@ -50,7 +61,8 @@
 	}
 	.byobu {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		row-gap: 56px;
 		max-width: 1280px;
 		margin: 52px auto 0;
 		perspective: 2200px;
@@ -58,14 +70,28 @@
 	.pan {
 		background: linear-gradient(135deg, #c98f2b, #f6d582 30%, #d9a23c 55%, #fbe3a0 80%, #c98f2b);
 		padding: 14px;
+		grid-column: span 2;
 		transform-style: preserve-3d;
 		box-shadow: 0 40px 60px -30px #0009;
 	}
-	.pan:nth-child(1) {
+	/* every row is one folding screen of three panels */
+	.pan:nth-child(3n + 1) {
 		transform-origin: 100% 50%;
 		transform: rotateY(calc(12deg + var(--f, 0) * 70deg));
 	}
-	.pan:nth-child(3) {
+	.pan:nth-child(3n) {
+		transform-origin: 0 50%;
+		transform: rotateY(calc(-12deg - var(--f, 0) * 70deg));
+	}
+	/* a last row with one or two projects sits in the middle */
+	.one .pan:last-child {
+		grid-column: 3 / span 2;
+		transform: none;
+	}
+	.two .pan:nth-last-child(2) {
+		grid-column: 2 / span 2;
+	}
+	.two .pan:last-child {
 		transform-origin: 0 50%;
 		transform: rotateY(calc(-12deg - var(--f, 0) * 70deg));
 	}
@@ -119,9 +145,29 @@
 		color: #b8261a;
 		font-weight: 900;
 	}
+	.stack b {
+		font-size: 14px;
+	}
+	.stack ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin: 4px 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	.stack li {
+		padding: 3px 11px;
+		border: 1.5px solid #c98f2b;
+		border-radius: 6px;
+		background: #fdf1d2;
+		font-weight: 700;
+		font-size: 14px;
+		line-height: 1.5;
+	}
 	.keys {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(178px, 1fr));
 		gap: 8px;
 	}
 	.key {
@@ -150,12 +196,18 @@
 		text-underline-offset: 5px;
 	}
 	@media (max-width: 960px) {
+		#work {
+			min-height: 0;
+			padding-top: 80px;
+			padding-bottom: 80px;
+		}
 		.byobu {
 			grid-template-columns: 1fr;
 			gap: 22px;
 			max-width: 560px;
 		}
-		.pan:nth-child(n) {
+		.byobu .pan:nth-child(n) {
+			grid-column: auto;
 			transform: none;
 		}
 	}

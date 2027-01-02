@@ -4,6 +4,7 @@
 	import { toggleLang, ui } from '#lib/state.svelte.ts';
 	import Chochin from './Chochin.svelte';
 	import Kom from './Kom.svelte';
+	import NagaBoat from './NagaBoat.svelte';
 
 	const ids = ['about', 'work', 'skills', 'contact'] as const;
 	const t = $derived(text[ui.lang]);
@@ -13,6 +14,7 @@
 	let slim = $state(false);
 	let progress = $state(0);
 	let current = $state(-1);
+	let open = $state(false);
 
 	/** Hang the lantern under a link and give it a push. */
 	function hang(index: number) {
@@ -41,6 +43,10 @@
 		}
 	}
 
+	function onKey(e: KeyboardEvent) {
+		if (e.key === 'Escape') open = false;
+	}
+
 	onMount(() => {
 		onScroll();
 		void document.fonts.ready.then(() => hang(current));
@@ -53,7 +59,7 @@
 	});
 </script>
 
-<svelte:window onscroll={onScroll} onresize={() => hang(current)} />
+<svelte:window onscroll={onScroll} onresize={() => hang(current)} onkeydown={onKey} />
 
 <nav class={{ slim }}>
 	<a class="name serif" href="#top">Chhay Soklivin</a>
@@ -73,16 +79,41 @@
 			{#if ui.lang === 'ja'}<Chochin />{:else}<Kom />{/if}
 		</div>
 	</div>
-	<button class="play" onclick={() => (ui.game = true)}>{t.play}</button>
+	<button class="play top" onclick={() => (ui.game = true)}>{t.play}</button>
 	<button class="lang" onclick={toggleLang}>{t.other}</button>
+	<button class="menu" aria-expanded={open} aria-label={t.menu} onclick={() => (open = !open)}>
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d={open ? 'M5 5l14 14M19 5 5 19' : 'M3 6h18M3 12h18M3 18h18'} />
+		</svg>
+	</button>
+	{#if open}
+		<div class="sheet">
+			{#each ids as id, i (id)}
+				<a href="#{id}" class={{ now: i === current }} onclick={() => (open = false)}>{t[id]}</a>
+			{/each}
+			<button
+				class="play big"
+				onclick={() => {
+					open = false;
+					ui.game = true;
+				}}
+			>
+				{t.play}
+			</button>
+		</div>
+	{/if}
 	<div class="way" style:--p={progress} aria-hidden="true">
 		<i></i>
-		<svg viewBox="0 0 42 18">
-			<path d="M1 5Q8 14 21 14T41 3Q37 17 21 17T1 5Z" fill="#F0BE5E" /><path
-				d="M14 13V6h12v7Z"
-				fill="#D8392B"
-			/><path d="M12 6 20 2l8 4Z" fill="#FFE3A0" />
-		</svg>
+		{#if ui.lang === 'en'}
+			<div class="boat naga"><NagaBoat /></div>
+		{:else}
+			<svg class="boat" viewBox="0 0 42 18">
+				<path d="M1 5Q8 14 21 14T41 3Q37 17 21 17T1 5Z" fill="#F0BE5E" /><path
+					d="M14 13V6h12v7Z"
+					fill="#D8392B"
+				/><path d="M12 6 20 2l8 4Z" fill="#FFE3A0" />
+			</svg>
+		{/if}
 	</div>
 </nav>
 
@@ -240,13 +271,22 @@
 		transform-origin: 0 50%;
 		transform: scaleX(var(--p, 0));
 	}
-	.way svg {
+	.way .boat {
 		position: absolute;
 		width: 42px;
 		left: calc(var(--p, 0) * 100%);
 		bottom: -3px;
 		margin-left: -21px;
 		animation: bob 2.4s ease-in-out infinite;
+	}
+	.way .naga {
+		width: 70px;
+		margin-left: -35px;
+		bottom: -19px;
+	}
+	.naga :global(svg) {
+		display: block;
+		filter: drop-shadow(0 2px 4px #0008);
 	}
 	@keyframes bob {
 		50% {
@@ -265,10 +305,60 @@
 		color: inherit;
 		cursor: pointer;
 	}
-	@media (max-width: 760px) {
-		nav {
+	.menu {
+		display: none;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		border-radius: 22px;
+		background: var(--gold);
+		cursor: pointer;
+	}
+	.menu svg {
+		width: 22px;
+		fill: none;
+		stroke: #2a1606;
+		stroke-width: 2.6;
+		stroke-linecap: round;
+	}
+	.sheet {
+		position: absolute;
+		inset: calc(100% + 16px) 0 auto;
+		display: grid;
+		gap: 2px;
+		padding: 12px;
+		border-radius: 20px;
+		background: #1a1445fa;
+		box-shadow:
+			inset 0 0 0 1px #f0be5e60,
+			0 20px 50px -10px #000;
+	}
+	.sheet a {
+		padding: 10px 16px;
+		font-size: 18px;
+		border-radius: 12px;
+	}
+	.sheet a.now {
+		color: var(--gold);
+		background: #ffffff12;
+	}
+	.sheet .play {
+		margin-top: 8px;
+	}
+	@media (max-width: 860px) {
+		nav,
+		nav.slim {
 			gap: 8px;
-			padding: 8px 8px 8px 16px;
+			padding: 8px 10px 8px 18px;
+			width: calc(100% - 24px);
+		}
+		.menu {
+			display: grid;
+		}
+		.play.top {
+			display: none;
 		}
 		.links {
 			display: none;
@@ -279,6 +369,13 @@
 		.lang {
 			font-size: 13px;
 			padding: 0 12px;
+		}
+	}
+	@media (max-height: 560px) {
+		nav,
+		nav.slim {
+			top: 6px;
+			padding-block: 3px;
 		}
 	}
 </style>

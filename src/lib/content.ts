@@ -36,35 +36,72 @@ export interface Login {
 	password: string;
 }
 export interface Project {
+	/** Short name without spaces. The game uses it to find the right building. */
+	id: string;
+	/** Put the picture in static/images. A wide picture (16:9) looks best. */
 	image: AssetPath;
 	url: string;
+	/** The technologies you used. Leave it empty ([]) to hide the list. */
+	stack: string[];
+	/** true makes the small label red */
 	prize?: boolean;
 	logins?: Login[];
 	ja: ProjectText;
 	en: ProjectText;
 }
 
+/*
+ * To add a project, copy this block, paste it at the end of the list (before the last ]),
+ * and change the words. The page arranges itself for any number of projects.
+ *
+	{
+		id: 'my-project',
+		image: 'images/p-my-project.jpg',
+		url: 'https://example.com',
+		stack: ['React', 'Python'],
+		ja: {
+			name: '名前',
+			tag: '個人開発',
+			role: '担当：フロントエンド開発',
+			text: '説明',
+			action: 'サイトを見る'
+		},
+		en: {
+			name: 'Name',
+			tag: 'Personal project',
+			role: 'My role: frontend developer',
+			text: 'What it does and why you made it.',
+			action: 'Visit the site'
+		}
+	},
+ */
 export const projects: Project[] = [
 	{
+		id: 'wiboard',
 		image: 'images/p-wiboard.jpg',
 		url: 'https://wiboard.vercel.app/',
+		stack: ['React', 'Tailwind CSS', 'Firebase', 'Vite'],
 		prize: true,
 		ja: {
 			name: 'Wiboard',
 			tag: '大会 第2位',
+			role: '担当：フロントエンド開発',
 			text: '見つけたい画像をすぐに検索し、気に入ったものを保存できるビジュアル検索サイトです。ISTADの卒業式コンペティションで第2位を受賞しました。',
 			action: 'サイトを見る'
 		},
 		en: {
 			name: 'Wiboard',
 			tag: '2nd place',
+			role: 'My role: frontend developer',
 			text: 'A visual search site where you find images quickly and save the ones you like. It won second place in the ISTAD graduation ceremony competition.',
 			action: 'Visit the site'
 		}
 	},
 	{
+		id: 'parking',
 		image: 'images/p-parking.jpg',
 		url: 'https://www.facebook.com/share/v/1DrwesioA4/',
+		stack: ['MicroPython', 'IoT'],
 		ja: {
 			name: 'スマート駐車場',
 			tag: '大学の授業（IoT）',
@@ -79,8 +116,10 @@ export const projects: Project[] = [
 		}
 	},
 	{
+		id: 'achip',
 		image: 'images/p-achip.jpg',
 		url: 'https://www.achip.me/',
+		stack: [], // TODO: for example ['React', 'TypeScript']
 		// Public demo accounts. Never put the admin account here.
 		logins: [
 			{
@@ -135,7 +174,9 @@ export const text = {
 		meet: ['東京で、', 'お会いしましょう。'],
 		contactText: 'ご連絡をお待ちしております。アイコンを押すと、それぞれのページが開きます。',
 		soon: 'リンクは準備中です。',
-		mail: 'メール'
+		mail: 'メール',
+		menu: 'メニュー',
+		stack: '使用技術'
 	},
 	en: {
 		about: 'About',
@@ -160,6 +201,8 @@ export const text = {
 		meet: ["Let's meet", 'in Tokyo.'],
 		contactText: 'I look forward to hearing from you. Press an icon to open that page.',
 		soon: 'This link is coming soon.',
-		mail: 'Email'
+		mail: 'Email',
+		menu: 'Menu',
+		stack: 'Tech stack'
 	}
 } satisfies Record<Lang, unknown>;

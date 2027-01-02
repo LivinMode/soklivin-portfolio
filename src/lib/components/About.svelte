@@ -109,21 +109,31 @@
 		margin: 0;
 		font-weight: 900;
 	}
-	@media (max-width: 960px) {
+	/* on a tall screen this section is a solid panel: the character stays in the first section */
+	@media (max-aspect-ratio: 17/20) {
 		#about {
 			grid-template-columns: 1fr;
-			align-items: end;
-			padding-top: 46svh;
-			padding-bottom: 60px;
+			min-height: 0;
+			padding-top: 104px;
+			padding-bottom: clamp(56px, 10vw, 100px);
+			background: linear-gradient(#45235f, #1a1445);
+			border-top: 3px solid var(--gold);
 		}
 		#about > div {
 			grid-column: 1;
-			background: #0b0f2e;
-			margin: 0 calc(-1 * clamp(20px, 6.5vw, 96px)) -60px;
-			padding: 34px clamp(20px, 6.5vw, 96px) 44px;
+			width: min(620px, 100%);
+			margin: 0 auto;
 		}
 		#about::after {
 			display: none;
+		}
+	}
+	@media (max-height: 560px) and (min-aspect-ratio: 17/20) {
+		#about {
+			grid-template-columns: 1fr minmax(0, 62%);
+		}
+		#about p.b {
+			font-size: 15px;
 		}
 	}
 	@media (max-width: 480px) {

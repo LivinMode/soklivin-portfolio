@@ -3,14 +3,19 @@
 	import { ui } from '#lib/state.svelte.ts';
 
 	const t = $derived(text[ui.lang]);
+	let y = $state(0);
+	let h = $state(1);
+	// on a wide screen the words fade away before they slide over the character's face
+	const fade = $derived(Math.max(0, Math.min(1, 1.15 - y / (h * 0.3))));
 </script>
 
-<section id="top">
+<svelte:window bind:scrollY={y} bind:innerHeight={h} />
+
+<section id="top" style:--fade={fade}>
 	<h1>
 		{#each t.title as line (line)}<span>{line}</span>{/each}
 	</h1>
 	<div class="who">
-		<div class="km" lang="km">ជម្រាបសួរ</div>
 		<div class="d serif">Chhay Soklivin<small lang="ja">（チャイ・ソクリヴィン）</small></div>
 		<p>{t.role}</p>
 	</div>
@@ -37,6 +42,12 @@
 		z-index: -1;
 		background: linear-gradient(transparent, #070a20d9 75%);
 	}
+	@media (min-aspect-ratio: 17/20) {
+		#top > :global(*),
+		#top::after {
+			opacity: var(--fade, 1);
+		}
+	}
 	h1 {
 		grid-column: 1/-1;
 		display: flex;
@@ -48,12 +59,6 @@
 	.who {
 		align-self: end;
 		max-width: 460px;
-	}
-	.who .km {
-		font-family: Moul, serif;
-		font-size: 21px;
-		line-height: 2;
-		color: var(--gold);
 	}
 	.who .d {
 		font-size: clamp(28px, 3vw, 42px);
@@ -99,10 +104,10 @@
 	.btn:hover {
 		background: #f04a38;
 	}
-	@media (max-width: 760px) {
+	@media (max-aspect-ratio: 17/20) {
 		#top {
 			grid-template: auto 1fr auto/1fr;
-			padding: 84px 20px 22px;
+			padding: 88px clamp(20px, 6.5vw, 96px) max(22px, env(safe-area-inset-bottom));
 			gap: 12px;
 		}
 		h1 {
@@ -121,10 +126,6 @@
 		}
 		.who {
 			max-width: none;
-		}
-		.who .km {
-			font-size: 16px;
-			line-height: 1.7;
 		}
 		.who .d {
 			font-size: 25px;
@@ -153,6 +154,59 @@
 			padding: 0 6px;
 			font-size: 14px;
 			white-space: nowrap;
+		}
+	}
+	/* tablet held upright */
+	@media (max-aspect-ratio: 17/20) and (min-width: 700px) {
+		#top {
+			padding-top: 120px;
+			padding-bottom: 44px;
+		}
+		.who .d {
+			font-size: 36px;
+		}
+		.who p,
+		.act p {
+			font-size: 18px;
+		}
+		.act div > :global(*) {
+			font-size: 18px;
+			min-height: 60px;
+		}
+	}
+	/* phone on its side */
+	@media (max-height: 560px) and (min-aspect-ratio: 17/20) {
+		#top {
+			min-height: max(100svh, 340px);
+			padding-top: 72px;
+			padding-bottom: 18px;
+			gap: 8px;
+		}
+		h1 {
+			font-size: clamp(28px, 4.6vw, 46px);
+		}
+		.who {
+			max-width: 36vw;
+		}
+		.who .d {
+			font-size: 21px;
+		}
+		.who p {
+			font-size: 13px;
+			line-height: 1.5;
+			margin-top: 2px;
+		}
+		.act {
+			gap: 6px;
+			max-width: 36vw;
+		}
+		.act p {
+			font-size: 13px;
+		}
+		.act div > :global(*) {
+			min-height: 44px;
+			padding: 0 14px;
+			font-size: 14px;
 		}
 	}
 </style>

@@ -26,7 +26,7 @@
 		font-weight: 700;
 		font-size: 18px;
 	}
-	@media (max-width: 960px) {
+	@media (max-width: 960px), (max-height: 560px) {
 		#skills h2 {
 			font-size: 34px;
 		}

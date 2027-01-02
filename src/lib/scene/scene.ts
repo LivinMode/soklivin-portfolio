@@ -7,16 +7,26 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-import { skills, type AssetPath } from '#lib/content.ts';
+import { skills, type AssetPath, type Lang } from '#lib/content.ts';
+import { makeKom } from './kom.ts';
 
 interface Options {
 	asset: (path: AssetPath) => string;
+	/** Japanese shows paper lanterns, English shows Khmer star lanterns */
+	lang: () => Lang;
 	/** true while the game covers the page: the scene then rests */
 	isPaused: () => boolean;
 	onProgress: (percent: number) => void;
 }
 interface Lantern {
 	g: THREE.Group;
+	/** everything at the end of the rope */
+	bodies: THREE.Group;
+	ja: THREE.Group;
+	en: THREE.Group;
+	rope: THREE.Mesh;
+	/** rope length on a wide screen */
+	base: number;
 	len: number;
 	a: number;
 	v: number;
@@ -275,21 +285,41 @@ export async function startScene(canvas: HTMLCanvasElement, options: Options) {
 				roughness: 0.85
 			})
 		);
-		b.position.y = -len - 0.8;
+		b.rotation.y = Math.PI / 2;
 		const cap = (y: number) => {
 			const m = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.13, 32), black);
 			m.position.y = y;
 			return m;
 		};
 		const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, len + 6, 6), black);
-		rope.position.y = -len / 2 + 3;
 		const knot = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 10), goldM),
 			tas = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.075, 0.34, 10), goldM);
-		knot.position.y = -len - 1.66;
-		tas.position.y = -len - 1.86;
-		g.add(b, cap(-len - 0.06), cap(-len - 1.54), rope, knot, tas);
+		knot.position.y = -0.86;
+		tas.position.y = -1.06;
+		const ja = new THREE.Group(),
+			en = makeKom(s, i),
+			bodies = new THREE.Group();
+		ja.add(b, cap(0.74), cap(-0.74), knot, tas);
+		bodies.add(ja, en);
+		g.add(bodies, rope);
 		lan.add(g);
-		L.push({ g, len: len + 0.8, a: 0, v: 0, tw: 0, tv: 0, i, x: 0, y: 0, R: 1 });
+		L.push({
+			g,
+			bodies,
+			ja,
+			en,
+			rope,
+			base: len + 0.8,
+			len: len + 0.8,
+			a: 0,
+			v: 0,
+			tw: 0,
+			tv: 0,
+			i,
+			x: 0,
+			y: 0,
+			R: 1
+		});
 	});
 	lan.traverse((o) => o.layers.set(1));
 
@@ -352,7 +382,7 @@ export async function startScene(canvas: HTMLCanvasElement, options: Options) {
 		L.forEach((l) => {
 			l.g.rotation.z = l.a;
 			l.tw = Math.max(-0.3, Math.min(0.3, l.tw));
-			l.g.children[0].rotation.y = Math.PI / 2 + l.tw - Math.atan(l.x / 12) * 0.8;
+			l.bodies.rotation.y = l.tw - Math.atan(l.x / 12) * 0.8;
 		});
 	}
 
@@ -465,10 +495,17 @@ export async function startScene(canvas: HTMLCanvasElement, options: Options) {
 	}
 
 	// ---- story: one row per section, blended while scrolling
-	let W: number, H: number, tall: boolean, K: Vec11[], hw: number;
+	let W = 0,
+		H = 0,
+		tall = false;
+	let K: Vec11[], hw: number;
 	const size = () => {
-		W = innerWidth;
-		H = innerHeight;
+		// the canvas is 100lvh high, so it stays still when a phone hides its address bar
+		const nw = canvas.clientWidth,
+			nh = canvas.clientHeight;
+		if (nw === W && nh === H) return;
+		W = nw;
+		H = nh;
 		tall = W / H < 0.85;
 		R.setSize(W, H, false);
 		if (comp) {
@@ -481,11 +518,11 @@ export async function startScene(canvas: HTMLCanvasElement, options: Options) {
 		//      me x, y, scale, turn | lanterns | camera x y z | look x y z
 		K = tall
 			? [
-					[0, -1.95, 0.66, 0, 9, 0, 2, 15, 0, 3.4, -20],
+					[0, -1.58, 0.66, 0, 9, 0, 2, 15, 0, 3.4, -20],
 					[0, -0.25, 0.8, 0, 9, -2.2, 2, 6, -3, -1, -20],
 					[0, -9, 0.7, 0, 9, 0, 7, 8, 0, 4, -26],
 					[0, -9, 0.7, 0, 0, 1, 3, 8, 1, 7, -24],
-					[0, -3.35, 0.7, 0, 9, 2.2, 1.9, 9, 3, 4.4, -20]
+					[0, -3.12, 0.7, 0, 9, 2.2, 1.9, 9, 3, 4.4, -20]
 				]
 			: [
 					[0, -2.55, 1.06, 0, 6, 0, 1.9, 14, 0, 2.9, -20],
@@ -514,31 +551,25 @@ export async function startScene(canvas: HTMLCanvasElement, options: Options) {
 		japan.rotation.y = -0.16;
 		const n = L.length,
 			gap = tall ? hw * 0.62 : Math.min(1.75, (hw * 2) / (n + 0.55)),
-			sc = tall ? Math.min(0.5, hw * 0.335) : Math.min(1, gap / 1.62);
+			sc = tall ? Math.min(0.62, hw * 0.335) : Math.min(1, gap / 1.62);
 		L.forEach((l) => {
 			l.g.scale.setScalar(sc);
 			if (tall) {
-				const top = l.i < 3;
-				l.g.position.set(
-					top ? (l.i - 1) * gap : (l.i - 4.5) * gap * 0.5 - gap * 0,
-					top ? 3.0 : 3.0,
-					0
-				);
-				l.len = top ? [2.2, 1.7, 2.4][l.i] : [6.4, 5.6, 6.6, 5.8][l.i - 3];
-			} else l.g.position.set((l.i - (n - 1) / 2) * gap, 3.0, 0);
+				// two rows on a phone: three short ropes, then the rest on long ropes between them
+				const top = l.i < 3,
+					rest = Math.max(1, n - 3),
+					step = Math.min(gap * 0.5, (hw * 1.5) / rest);
+				l.g.position.set(top ? (l.i - 1) * gap : (l.i - 3 - (rest - 1) / 2) * step, 3.0, 0);
+				l.len = top ? [2.2, 1.7, 2.4][l.i] : [6.4, 5.6, 6.6, 5.8][(l.i - 3) % 4];
+			} else {
+				l.g.position.set((l.i - (n - 1) / 2) * gap, 3.0, 0);
+				l.len = l.base;
+			}
+			const len = l.len - 0.8;
+			l.bodies.position.y = -l.len;
+			l.rope.scale.y = (len + 6) / (l.base - 0.8 + 6);
+			l.rope.position.y = -len / 2 + 3;
 		});
-		if (tall)
-			L.forEach((l) => {
-				const len = l.len - 0.8,
-					rope = l.g.children[3] as THREE.Mesh<THREE.CylinderGeometry>;
-				l.g.children[0].position.y = -len - 0.8;
-				l.g.children[1].position.y = -len - 0.06;
-				l.g.children[2].position.y = -len - 1.54;
-				rope.scale.y = (len + 6) / rope.geometry.parameters.height;
-				rope.position.y = -len / 2 + 3;
-				l.g.children[4].position.y = -len - 1.66;
-				l.g.children[5].position.y = -len - 1.86;
-			});
 	};
 	const moods = (
 		[
@@ -587,6 +618,23 @@ export async function startScene(canvas: HTMLCanvasElement, options: Options) {
 		},
 		{ signal: stop.signal }
 	);
+	// changing the language swaps the lanterns one after another
+	let shownLang = options.lang(),
+		swap = 1e3;
+	function dress(dt: number) {
+		if (options.lang() !== shownLang) {
+			shownLang = options.lang();
+			swap = calm ? 1e3 : 0;
+		}
+		swap += dt;
+		L.forEach((l) => {
+			const k = Math.max(0, Math.min(1, swap * 2.4 - l.i * 0.16)),
+				en = (shownLang === 'en') === k >= 0.5;
+			l.ja.visible = !en;
+			l.en.visible = en;
+			l.bodies.scale.setScalar(Math.max(0.02, Math.abs(1 - 2 * k)));
+		});
+	}
 	let bow = 0;
 	const ease = (t: number) => t * t * (3 - 2 * t),
 		cur: Vec11 = [],
@@ -688,18 +736,37 @@ export async function startScene(canvas: HTMLCanvasElement, options: Options) {
 			fall.setMatrixAt(n, O.matrix);
 		});
 		fall.instanceMatrix.needsUpdate = true;
+		dress(dt);
 		lan.position.y = ly;
 		lan.visible = pos > 1.9 && pos < 4;
 		if (lan.visible || L[0].x === 0) swing(calm ? 0 : dt, t);
 
-		me.position.set(mx, my + Math.sin(t * 1.5) * 0.02, 0);
-		me.scale.setScalar(sc);
+		let x = mx,
+			y = my,
+			big = sc,
+			end = pos >= 3;
 		me.visible = pos < 1.98 || pos > 3.02;
+		if (tall) {
+			// On a phone he belongs to the first and last sections and scrolls with them,
+			// so the words never slide over his face.
+			const unit = 6.43 / H,
+				s0 = secs[0],
+				s4 = secs[4],
+				toEnd = s4.offsetTop + s4.offsetHeight - scrollY;
+			end = scrollY > s0.offsetHeight + H * 0.2;
+			const row = end ? K[4] : K[0];
+			x = row[0];
+			big = row[2];
+			y = row[1] + (end ? H - toEnd : scrollY + (H - s0.offsetHeight) / 2) * unit;
+			me.visible = end ? toEnd < H * 2 : scrollY < H * 1.3;
+		}
+		me.position.set(x, y + Math.sin(t * 1.5) * 0.02, 0);
+		me.scale.setScalar(big);
 		if (ready) {
 			hx += (ptr.x - mx / hw - hx) * 0.08;
 			hy += (ptr.y - 0.1 - hy) * 0.08;
-			down.visible = pos < 3;
-			greet.visible = pos >= 3;
+			down.visible = !end;
+			greet.visible = end;
 			if (w(4) > 0.9 && !calm && t % 9 < dt) bow = 1;
 			bow = Math.max(0, bow - dt * 0.5);
 			const b = Math.sin(bow * Math.PI);
