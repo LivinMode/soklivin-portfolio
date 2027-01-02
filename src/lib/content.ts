@@ -147,9 +147,35 @@ export const projects: Project[] = [
 			text: 'A career guidance service for Cambodian universities. It matches high school students with majors and careers, and shows university students which jobs fit their CV and which skills to learn.',
 			action: 'Visit the site'
 		}
+	},
+	{
+		id: 'lv-skincare',
+		image: 'images/p-lv-skincare.png',
+		url: 'https://lv-skincare.chhaysoklivin.workers.dev/',
+		stack: ['React', 'Three.js', 'Vite', 'Cloudflare Workers'],
+		logins: [
+			{
+				label: { ja: 'デモ：管理画面', en: 'Demo: admin' },
+				email: '/admin',
+				password: '12345678'
+			}
+		],
+		ja: {
+			name: 'LV-Skincare',
+		// ja: {
+		// 	name: 'LV-Skincare',
+			tag: '個人開発',
+			text: '3Dのお店の中を歩くように商品を選べる、スキンケアのネットショップです。会員登録なしで注文でき、QRコードで支払えます。お店の人のための管理画面もあります。',
+			action: 'サイトを見る'
+		},
+		en: {
+			name: 'LV-Skincare',
+			tag: 'Personal project',
+			text: 'An online skincare shop where you walk through a 3D store to choose products. Customers order without an account and pay by QR code, and the owner has a separate admin dashboard.',
+			action: 'Visit the site'
+		}
 	}
 ];
-
 export const text = {
 	ja: {
 		about: '自己紹介',
