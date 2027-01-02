@@ -144,7 +144,7 @@
 		font-weight: 700;
 		color: #ffe3a0;
 	}
-	@media (max-width: 960px) {
+	@media (max-aspect-ratio: 17/20), (max-height: 560px) {
 		#contact {
 			justify-content: flex-start;
 			padding-top: 100px;
@@ -181,6 +181,28 @@
 		}
 		.toast {
 			margin-top: 4px;
+		}
+	}
+	@media (max-height: 560px) and (min-aspect-ratio: 17/20) {
+		#contact {
+			padding-top: 70px;
+			padding-bottom: 20px;
+		}
+		#contact h2 {
+			font-size: 30px;
+		}
+		#contact p {
+			margin-top: 8px;
+			max-width: 54vw;
+		}
+		#contact::after {
+			background: linear-gradient(90deg, #070a20d9 40%, transparent 75%);
+		}
+	}
+	/* leave room for the character under the words */
+	@media (max-aspect-ratio: 17/20) {
+		#contact {
+			min-height: 120svh;
 		}
 	}
 </style>

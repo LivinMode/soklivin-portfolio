@@ -1,18 +1,26 @@
-import { projects, skills, type AssetPath, type Lang } from '#lib/content.ts';
+import { projects, skills, type AssetPath, type Lang, type LinkKey } from '#lib/content.ts';
 import { atlas, type Sprite } from './atlas.ts';
 import { forms, words } from './data.ts';
+import { createSound } from './sound.ts';
 
 /**
  * Soklivin Quest: a small side-scrolling game on a canvas.
  * World units are pixels of a 360 x 225 screen, drawn three times larger.
  */
-export type Key = 'l' | 'r' | 'u' | 'j';
+/** left, right, jump, action (A: open a door or a contact sign, or hit what is in front) */
+export type Key = 'l' | 'r' | 'j' | 'a';
 export interface Hud {
 	zone: number;
 	skills: number;
 	stars: number;
+	/** standing at a door or a contact sign */
+	door: boolean;
 }
-export type Dialog = { kind: 'start' } | { kind: 'end' } | { kind: 'project'; index: number };
+export type Dialog =
+	| { kind: 'start' }
+	| { kind: 'end' }
+	| { kind: 'project'; index: number }
+	| { kind: 'link'; key: LinkKey };
 interface Hooks {
 	lang: () => Lang;
 	asset: (path: AssetPath) => string;
@@ -31,6 +39,8 @@ interface Player {
 	left: number;
 	cool: number;
 	lab: boolean;
+	/** seconds left of a punch */
+	hit: number;
 }
 interface Bug {
 	x: number;
@@ -134,10 +144,21 @@ const spots: Record<string, number> = {
 	MicroPython: 3268,
 	IoT: 3560
 };
-const doors: [x: number, sprite: Sprite, project: number, door: number][] = [
-		[3720, 's0', 0, 42],
-		[4130, 'lab', 1, 93],
-		[5050, 's2', 2, 42]
+const at = (id: string) => projects.findIndex((q) => q.id === id);
+const doors = (
+		[
+			[3720, 's0', at('wiboard'), 42],
+			[4130, 'lab', at('parking'), 93],
+			[5050, 's2', at('achip'), 42]
+		] as [x: number, sprite: Sprite, project: number, door: number][]
+	).filter(([, , n]) => n >= 0),
+	// contact signs in Tokyo
+	signs: [x: number, key: LinkKey, name: string][] = [
+		[5570, 'email', 'Email'],
+		[5642, 'github', 'GitHub'],
+		[5714, 'linkedin', 'LinkedIn'],
+		[5786, 'telegram', 'Telegram'],
+		[5858, 'facebook', 'Facebook']
 	],
 	cards = [760, 890, 1020, 1150, 1280];
 
@@ -155,6 +176,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 	const pics = projects.map((q) => img(q.image));
 	const T = () => words[lang];
 	let lang = hooks.lang();
+	let held = false; // true while the rotate-your-phone screen covers the game
 	let running = true,
 		raf = 0,
 		last = 0;
@@ -175,7 +197,19 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 		shake: number,
 		ended: boolean;
 	const reset = () => {
-		p = { x: 40, y: 150, vx: 0, vy: 0, g: false, f: 1, form: 'me', left: 0, cool: 0, lab: false };
+		p = {
+			x: 40,
+			y: 150,
+			vx: 0,
+			vy: 0,
+			g: false,
+			f: 1,
+			form: 'me',
+			left: 0,
+			cool: 0,
+			lab: false,
+			hit: 0
+		};
 		cam = 0;
 		paused = true;
 		flash = 0;
@@ -238,27 +272,12 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 		arc(4580, 110, 20, 19, 56);
 		arc(5480, 170, 5);
 	};
-	// ---- sound
-	let ac: AudioContext | undefined;
-	let mute = false;
-	const beep = (f: number, d = 0.09, t: OscillatorType = 'square', v = 0.035, to = 0) => {
-		if (mute || !ac) return;
-		const o = ac.createOscillator(),
-			a = ac.createGain(),
-			q = ac.currentTime;
-		o.type = t;
-		o.frequency.setValueAtTime(f, q);
-		if (to) o.frequency.exponentialRampToValueAtTime(to, q + d);
-		a.gain.setValueAtTime(v, q);
-		a.gain.exponentialRampToValueAtTime(0.0001, q + d);
-		o.connect(a).connect(ac.destination);
-		o.start(q);
-		o.stop(q + d);
-	};
-	const tune = (n: number[], s = 0.07) =>
-		n.forEach((f, i) => setTimeout(() => beep(f, 0.13), i * s * 1000));
+	const sound = createSound();
+	const beep: typeof sound.beep = (...a) => sound.beep(...a);
+	const tune: typeof sound.tune = (...a) => sound.tune(...a);
 	const open = (d: Dialog) => {
 		paused = true;
+		sound.soft(true);
 		hooks.onDialog(d);
 	};
 	const spr = (n: Sprite, x: number, y: number, flip = false, s = 1) => {
@@ -302,9 +321,10 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 		const h: Hud = {
 			zone: zone(),
 			skills: chips.filter((c) => c.got && !c.extra).length,
-			stars: stars.filter((s) => s.got).length
+			stars: stars.filter((s) => s.got).length,
+			door: near() >= 0 || sign() >= 0
 		};
-		const id = `${h.zone},${h.skills},${h.stars}`;
+		const id = `${h.zone},${h.skills},${h.stars},${h.door}`;
 		if (id !== shown) {
 			shown = id;
 			hooks.onHud(h);
@@ -339,7 +359,8 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 		shake = 0.2;
 		beep(180, 0.25, 'sawtooth', 0.05, 70);
 	};
-	const near = () => (p.g ? doors.findIndex(([x, , , o]) => Math.abs(p.x - x - o) < 16) : -1);
+	const near = () => (p.g ? doors.findIndex(([x, , , o]) => Math.abs(p.x - x - o) < 18) : -1),
+		sign = () => (p.g ? signs.findIndex(([x]) => Math.abs(p.x - x) < 26) : -1);
 	const squash = (b: Bug) => {
 		b.dead = 0.01;
 		puff(b.x, Y - 6, '#9A5BC9', 10);
@@ -354,6 +375,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 		beep(220, 0.15, 'sawtooth', 0.05, 500);
 		if (boss.hp <= 0) {
 			boss.dead = 0.01;
+			sound.play('walk');
 			solids
 				.filter((s) => s.k === 'g')
 				.forEach((s) => {
@@ -365,10 +387,49 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 			shake = 0.6;
 		}
 	};
+	/** A button: open what you stand at, or punch what is in front. */
+	const act = () => {
+		const d = near(),
+			s = sign();
+		if (d >= 0) {
+			tune([523, 784]);
+			open({ kind: 'project', index: doors[d][2] });
+		} else if (s >= 0) {
+			tune([659, 988]);
+			open({ kind: 'link', key: signs[s][1] });
+		} else if (p.hit <= 0) {
+			p.hit = 0.26;
+			beep(240, 0.1, 'sawtooth', 0.04, 110);
+			const a = p.f > 0 ? p.x : p.x - 36,
+				b = a + 36;
+			for (const c of solids)
+				if (
+					!c.gone &&
+					c.k === 'c' &&
+					c.x < b &&
+					c.x + 16 > a &&
+					c.y < p.y + 2 &&
+					c.y + 16 > p.y - 44
+				) {
+					c.gone = true;
+					puff(c.x + 8, c.y + 8, ['#B9793F', '#E0A25C'], 10);
+					beep(150, 0.12, 'sawtooth', 0.06, 60);
+				}
+			for (const q of bugs) if (!q.dead && q.x + 12 > a && q.x - 12 < b && p.y > Y - 34) squash(q);
+			if (boss.on && !boss.dead && (boss.x - p.x) * p.f > 0 && Math.abs(boss.x - p.x) < 72)
+				hitBoss();
+		}
+	};
 	function step(dt: number) {
 		const f = F(),
 			W2 = 7;
 		if (p.left > 0 && (p.left -= dt) <= 0) back();
+		p.hit -= dt;
+		if (K.a) {
+			K.a = false;
+			act();
+			if (paused) return;
+		}
 		p.vx += ((K.r ? f.v : 0) - (K.l ? f.v : 0) - p.vx) * Math.min(1, dt * 11);
 		if (K.l) p.f = -1;
 		if (K.r) p.f = 1;
@@ -484,6 +545,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 		});
 		if (!boss.on && p.x > 5190) {
 			boss.on = true;
+			sound.play('boss');
 			toast = { a: T().boss, b: '', c: '#7A3FA8', t: 0 };
 			tune([196, 185, 175, 165], 0.14);
 		}
@@ -555,14 +617,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 			p.lab = true;
 			morph('IoT', T().lab);
 		}
-		if (K.u) {
-			K.u = false;
-			const d = near();
-			if (d >= 0) {
-				tune([523, 784]);
-				open({ kind: 'project', index: doors[d][2] });
-			}
-		}
+		if (!boss.on || boss.dead) sound.play(zone() === 2 ? 'code' : 'walk');
 		if (p.x > 5965 && !ended) {
 			ended = true;
 			tune([523, 659, 784, 1047, 784, 1047], 0.11);
@@ -649,6 +704,19 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 			}
 		}
 		g.globalAlpha = 1;
+		if (p.hit > 0) {
+			// fist and impact
+			const r = Math.sin((p.hit / 0.26) * Math.PI) * 14,
+				hx = x + p.f * (9 + r),
+				hy = y - Math.min(15, F().h / 2);
+			rect('#14204A', Math.min(x + p.f * 6, hx), hy - 2, Math.abs(hx - x - p.f * 6), 4);
+			rect('#FFD9B8', hx - 3.5, hy - 3.5, 7, 7);
+			g.strokeStyle = '#FFF0B0';
+			g.lineWidth = 2;
+			g.beginPath();
+			g.arc(hx, hy, 10, p.f > 0 ? -0.9 : Math.PI - 0.9, p.f > 0 ? 0.9 : Math.PI + 0.9);
+			g.stroke();
+		}
 		if (p.left > 0) {
 			rect('#0008', x - 14, y - F().h - 16, 28, 3);
 			rect(F().c, x - 14, y - F().h - 16, (28 * p.left) / F().t, 3);
@@ -726,10 +794,10 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 			);
 		});
 		[
-			[3830, 0],
-			[5150, 2]
+			[3830, at('wiboard')],
+			[5150, at('achip')]
 		].forEach(([x, n]) => {
-			if (!see(x, 90)) return;
+			if (n < 0 || !see(x, 90)) return;
 			rect('#23283F', x + 38, 130, 5, 56);
 			rect('#F5B52E', x - 3, 80, 90, 53);
 			g.imageSmoothingEnabled = true;
@@ -756,15 +824,16 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 		});
 		if (see(5450, 60)) spr('tor', 5446, Y - 69);
 		if (see(5925, 95)) spr('of', 5925, Y - 121);
-		['Email', 'GitHub', 'LinkedIn', 'Telegram', 'Facebook'].forEach((n, k) => {
-			const x = 5550 + k * 70;
-			if (!see(x, 60)) return;
-			const y = 112 + Math.sin(t * 2 + k) * 3;
-			rect('#D8392B', x, y, 58, 20);
-			g.strokeStyle = '#fff';
+		signs.forEach(([x, , n], k) => {
+			if (!see(x - 30, 60)) return;
+			const on = sign() === k,
+				y = 128 + (on ? Math.sin(t * 8) * 1.5 : 0);
+			rect('#6E4222', x - 2, y + 18, 4, Y - y - 18);
+			rect(on ? '#F5B52E' : '#D8392B', x - 31, y, 62, 22);
+			g.strokeStyle = on ? '#14204A' : '#fff';
 			g.lineWidth = 1.3;
-			g.strokeRect(x + 2, y + 2, 54, 16);
-			text(n, x + 29, y + 10.5, '#fff', 11);
+			g.strokeRect(x - 29, y + 2, 58, 18);
+			text(n, x, y + 11.5, on ? '#14204A' : '#fff', 11);
 		});
 		land.forEach(([x, w]) => {
 			const a0 = Math.max(x, Math.floor((cam - 20) / 18) * 18),
@@ -866,10 +935,11 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 				g.stroke();
 			}
 		});
-		const d = near();
-		if (d >= 0) {
-			rect('#14204A', p.x - 26, p.y - 58, 52, 16);
-			text(T().door, p.x, p.y - 49.5);
+		if (near() >= 0 || sign() >= 0) {
+			const y = sign() >= 0 ? 104 : p.y - F().h - 39;
+			rect('#fff', p.x - 28, y, 56, 18);
+			rect('#14204A', p.x - 27, y + 1, 54, 16);
+			text(sign() >= 0 ? T().see : T().door, p.x, y + 9.5);
 		}
 		hero(t);
 		parts.forEach((q) => {
@@ -880,15 +950,15 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 		g.restore();
 		if (toast) {
 			const k = Math.min(1, toast.t * 5) * Math.min(1, (2.8 - toast.t) * 4),
-				h = toast.b ? 40 : 28;
+				h = toast.b ? 34 : 24;
 			g.textAlign = 'center';
 			g.textBaseline = 'middle';
 			g.globalAlpha = Math.max(0, k);
-			const o = 225 - h;
+			const o = (k - 1) * h; // slides down from the top, so the ground stays visible
 			rect(toast.c, 0, o, 360, h);
-			rect('#fff', 0, o + 1, 360, 1);
-			text(toast.a, 180 + (1 - k) * 40, o + (toast.b ? 14 : 15), '#fff', 16, 340);
-			if (toast.b) text(toast.b, 180 - (1 - k) * 40, o + 31, '#fff', 11, 340);
+			rect('#fff', 0, o + h - 2, 360, 1);
+			text(toast.a, 180, o + 11.5, '#fff', 14, 340);
+			if (toast.b) text(toast.b, 180, o + 24.5, '#fff', 10, 340);
 			g.globalAlpha = 1;
 		}
 	}
@@ -897,35 +967,32 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 		raf = requestAnimationFrame(loop);
 		let dt = Math.min(0.05, (ms - last) / 1000);
 		last = ms;
-		if (!paused) for (; dt > 0; dt -= 1 / 60) step(Math.min(dt, 1 / 60));
+		if (!paused && !held) for (; dt > 0; dt -= 1 / 60) step(Math.min(dt, 1 / 60));
 		paint(ms / 1000);
 	};
 
 	const keys: Record<string, Key> = {
 		ArrowLeft: 'l',
-		KeyA: 'l',
 		ArrowRight: 'r',
-		KeyD: 'r',
-		ArrowUp: 'u',
-		KeyW: 'u',
-		Space: 'j'
+		ArrowUp: 'j',
+		KeyW: 'j',
+		Space: 'j',
+		KeyA: 'a',
+		KeyX: 'a',
+		Enter: 'a'
 	};
 	const down = (e: KeyboardEvent) => {
-		if (paused) return;
 		const k = keys[e.code];
-		if (!k) return;
+		if (paused || held || !k) return;
 		e.preventDefault();
-		if (k !== 'u' || !e.repeat) K[k] = true;
-		if (k === 'u' && near() < 0) {
-			K.j = true;
-			K.u = false;
-		} // away from a door, up means jump
+		if (k !== 'a' || !e.repeat) K[k] = true;
 	};
 	const up = (e: KeyboardEvent) => {
 		const k = keys[e.code];
-		if (k) K[k] = false;
-		if (k === 'u') K.j = false;
+		if (k && k !== 'a') K[k] = false;
 	};
+	const hide = () => (document.hidden ? sound.sleep() : sound.wake());
+	document.addEventListener('visibilitychange', hide);
 	addEventListener('keydown', down);
 	addEventListener('keyup', up);
 
@@ -941,28 +1008,36 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 		resume() {
 			paused = false;
 			K = {};
-			ac ??= new AudioContext();
-			void ac.resume();
+			sound.wake();
+			sound.soft(false);
 		},
 		restart() {
 			reset();
 			this.resume();
 		},
 		press(key: Key, on: boolean) {
-			K[key] = on;
+			if (on) sound.wake();
+			if (key !== 'a' || on) K[key] = on && !paused;
 		},
 		setMute(value: boolean) {
-			mute = value;
+			sound.setMute(value);
 		},
 		setLang(value: Lang) {
 			lang = value;
+			toast = undefined;
+		},
+		/** Stop while the rotate-your-phone screen is showing. */
+		hold(value: boolean) {
+			held = value;
+			K = {};
 		},
 		destroy() {
 			running = false;
 			cancelAnimationFrame(raf);
 			removeEventListener('keydown', down);
 			removeEventListener('keyup', up);
-			void ac?.close();
+			document.removeEventListener('visibilitychange', hide);
+			sound.destroy();
 		}
 	};
 }

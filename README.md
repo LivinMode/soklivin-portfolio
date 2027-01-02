@@ -17,6 +17,14 @@ npm run dev -- --open
 
 Links, skills, projects and all the words are in `src/lib/content.ts`.
 
+### Add a project
+
+1. Put a wide picture (16:9) in `static/images`.
+2. In `src/lib/content.ts`, copy the example block above `projects` and paste it at the end of the list.
+3. Change the words. `stack` is the list of technologies shown on the card.
+
+The page arranges itself: three projects in a row, and the last row sits in the middle.
+
 | Folder               | What is inside                                  |
 | -------------------- | ----------------------------------------------- |
 | `src/routes`         | The page                                        |
