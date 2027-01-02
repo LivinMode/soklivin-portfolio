@@ -162,8 +162,8 @@ export const projects: Project[] = [
 		],
 		ja: {
 			name: 'LV-Skincare',
-		// ja: {
-		// 	name: 'LV-Skincare',
+			// ja: {
+			// 	name: 'LV-Skincare',
 			tag: '個人開発',
 			text: '3Dのお店の中を歩くように商品を選べる、スキンケアのネットショップです。会員登録なしで注文でき、QRコードで支払えます。お店の人のための管理画面もあります。',
 			action: 'サイトを見る'
