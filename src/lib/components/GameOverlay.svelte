@@ -432,6 +432,11 @@
 		.say p {
 			margin-bottom: 10px;
 		}
+		.say .r {
+			bottom: -12px;
+			margin-bottom: -12px;
+			padding-bottom: 12px;
+		}
 		.say img {
 			max-height: 100px;
 			margin-bottom: 8px;

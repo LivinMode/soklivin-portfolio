@@ -20,7 +20,8 @@ export const atlas = {
 	boss: [212, 123, 78, 57],
 	lab: [291, 123, 120, 96],
 	c1: [412, 123, 39, 20],
-	c2: [452, 123, 39, 20]
+	c2: [452, 123, 39, 20],
+	lv: [0, 221, 96, 104]
 } satisfies Record<string, Rect>;
 
 export type Sprite = keyof typeof atlas;

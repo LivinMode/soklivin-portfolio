@@ -101,8 +101,8 @@ interface Toast {
 
 // ---- the level
 const Y = 186,
-	END = 6010,
-	ZONE = [0, 700, 1540, 3640, 5430],
+	END = 6250,
+	ZONE = [0, 700, 1540, 3640, 5670],
 	BGS = [
 		[0, 0],
 		[700, 1],
@@ -110,14 +110,14 @@ const Y = 186,
 		[3640, 3],
 		[4470, 4],
 		[5000, 3],
-		[5430, 5]
+		[5670, 5]
 	];
 const land: [x: number, width: number][] = [
 	[0, 620],
 	[664, 1356],
 	[2090, 870],
 	[3240, 1320],
-	[4960, 1300]
+	[4960, 1540]
 ];
 const planks: [x: number, y: number, width: number][] = [
 	[250, 146, 60],
@@ -149,16 +149,17 @@ const doors = (
 		[
 			[3720, 's0', at('wiboard'), 42],
 			[4130, 'lab', at('parking'), 93],
-			[5050, 's2', at('achip'), 42]
+			[5050, 'lv', at('lv-skincare'), 74],
+			[5290, 's2', at('achip'), 42]
 		] as [x: number, sprite: Sprite, project: number, door: number][]
 	).filter(([, , n]) => n >= 0),
 	// contact signs in Tokyo
 	signs: [x: number, key: LinkKey, name: string][] = [
-		[5570, 'email', 'Email'],
-		[5642, 'github', 'GitHub'],
-		[5714, 'linkedin', 'LinkedIn'],
-		[5786, 'telegram', 'Telegram'],
-		[5858, 'facebook', 'Facebook']
+		[5810, 'email', 'Email'],
+		[5882, 'github', 'GitHub'],
+		[5954, 'linkedin', 'LinkedIn'],
+		[6026, 'telegram', 'Telegram'],
+		[6098, 'facebook', 'Facebook']
 	],
 	cards = [760, 890, 1020, 1150, 1280];
 
@@ -234,7 +235,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 		chips = skills
 			.map((s) => s.replace('\n', ''))
 			.map((s) => ({ s, x: spots[s] || 1500, y: 150, got: 0, extra: false }));
-		chips.push({ s: 'IoT', x: 5205, y: 150, got: 0, extra: true });
+		chips.push({ s: 'IoT', x: 5445, y: 150, got: 0, extra: true });
 		solids = [];
 		const crate = (x: number, n: number) => {
 			for (let i = 0; i < n; i++)
@@ -247,9 +248,9 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 		crate(4016, 2);
 		solids.push(
 			{ x: 3330, y: 124, w: 170, h: 42, k: 'w', gone: false },
-			{ x: 5420, y: -200, w: 12, h: 386, k: 'g', gone: false }
+			{ x: 5660, y: -200, w: 12, h: 386, k: 'g', gone: false }
 		);
-		boss = { x: 5340, hp: 6, v: -34, hit: 0, dead: 0, on: false };
+		boss = { x: 5580, hp: 6, v: -34, hit: 0, dead: 0, on: false };
 		stars = [];
 		const arc = (x: number, y: number, n: number, s = 18, b = 0) => {
 			for (let i = 0; i < n; i++)
@@ -270,7 +271,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 		arc(2970, 126, 15, 19, 40);
 		arc(3350, 178, 8, 19);
 		arc(4580, 110, 20, 19, 56);
-		arc(5480, 170, 5);
+		arc(5720, 170, 5);
 	};
 	const sound = createSound();
 	const beep: typeof sound.beep = (...a) => sound.beep(...a);
@@ -543,7 +544,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 				} else hurt(Math.sign(p.x - b.x) || -1);
 			}
 		});
-		if (!boss.on && p.x > 5190) {
+		if (!boss.on && p.x > 5430) {
 			boss.on = true;
 			sound.play('boss');
 			toast = { a: T().boss, b: '', c: '#7A3FA8', t: 0 };
@@ -553,9 +554,9 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 		else if (boss.on) {
 			boss.hit -= dt;
 			boss.x += boss.v * (boss.hp < 4 ? 1.6 : 1) * dt;
-			if (boss.x < 5265 || boss.x > 5345) {
+			if (boss.x < 5505 || boss.x > 5585) {
 				boss.v *= -1;
-				boss.x = Math.max(5265, Math.min(5345, boss.x));
+				boss.x = Math.max(5505, Math.min(5585, boss.x));
 			}
 			const c = chips[chips.length - 1];
 			if (c.got > 1 && p.form === 'me') c.got = 0; // the robot power comes back until the boss is fixed
@@ -618,7 +619,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 			morph('IoT', T().lab);
 		}
 		if (!boss.on || boss.dead) sound.play(zone() === 2 ? 'code' : 'walk');
-		if (p.x > 5965 && !ended) {
+		if (p.x > 6205 && !ended) {
 			ended = true;
 			tune([523, 659, 784, 1047, 784, 1047], 0.11);
 			open({ kind: 'end' });
@@ -795,7 +796,8 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 		});
 		[
 			[3830, at('wiboard')],
-			[5150, at('achip')]
+			[5168, at('lv-skincare')],
+			[5390, at('achip')]
 		].forEach(([x, n]) => {
 			if (n < 0 || !see(x, 90)) return;
 			rect('#23283F', x + 38, 130, 5, 56);
@@ -819,11 +821,11 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 			spr('c2', 4400, Y - 19);
 		}
 		// Tokyo
-		[5500, 5610, 5800, 5900].forEach((x) => {
+		[5740, 5850, 6040, 6140].forEach((x) => {
 			if (see(x, 50)) spr('sak', x, Y - 57);
 		});
-		if (see(5450, 60)) spr('tor', 5446, Y - 69);
-		if (see(5925, 95)) spr('of', 5925, Y - 121);
+		if (see(5690, 60)) spr('tor', 5686, Y - 69);
+		if (see(6165, 95)) spr('of', 6165, Y - 121);
 		signs.forEach(([x, , n], k) => {
 			if (!see(x - 30, 60)) return;
 			const on = sign() === k,
